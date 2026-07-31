@@ -104,11 +104,21 @@ function toBlueprint(assessment: {
   };
 }
 
-function toSessionEvent(event: { type: string; actor: string; payload: unknown; createdAt: Date }) {
+function toSessionEvent(event: {
+  type: string;
+  actor: string;
+  payload: unknown;
+  sourceEventId: string | null;
+  sequence: number | null;
+  occurredAt: Date | null;
+  createdAt: Date;
+}) {
   return SessionEventSchema.parse({
     type: event.type,
     actor: event.actor,
-    at: event.createdAt.toISOString(),
+    at: (event.occurredAt ?? event.createdAt).toISOString(),
+    sourceEventId: event.sourceEventId ?? undefined,
+    sequence: event.sequence ?? undefined,
     payload: event.payload
   });
 }

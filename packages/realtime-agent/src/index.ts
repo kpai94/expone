@@ -40,6 +40,20 @@ export default defineAgent({
       }
     });
     attachVoiceTelemetry(session, sessionId);
+    ctx.room.on("dataReceived", (payload, _participant, _kind, topic) => {
+      if (topic !== "expone.interviewer.check_in") return;
+      try {
+        const command = JSON.parse(new TextDecoder().decode(payload)) as {
+          type?: string;
+          message?: string;
+        };
+        if (command.type === "interviewer_check_in" && command.message) {
+          session.say(command.message, { allowInterruptions: true });
+        }
+      } catch {
+        // Ignore malformed control messages without disrupting the voice session.
+      }
+    });
 
     await session.start({
       agent: new ExaminerAgent(sessionId, preferredName),

@@ -27,6 +27,7 @@ export function RealtimeExaminerPanel({ sessionId, attemptId, preferredName, ope
   const [pending, setPending] = useState(false);
   const cleanupRef = useRef<() => void>(() => {});
   const roomRef = useRef<LiveKitRoom | null>(null);
+  const tickPendingRef = useRef(false);
 
   useEffect(() => () => cleanupRef.current(), []);
 
@@ -36,8 +37,32 @@ export function RealtimeExaminerPanel({ sessionId, attemptId, preferredName, ope
       const update = JSON.parse((event as MessageEvent).data) as { payload?: { phase?: string } };
       if (update.payload?.phase === "question") onQuestionReady();
     });
+    source.addEventListener("examiner_check_in", (event) => {
+      const update = JSON.parse((event as MessageEvent).data) as { payload?: { message?: string } };
+      if (update.payload?.message) setCaption(update.payload.message);
+    });
     return () => source.close();
   }, [onQuestionReady, sessionId]);
+
+  useEffect(() => {
+    if (immersive || !attemptId) return;
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || tickPendingRef.current) return;
+      tickPendingRef.current = true;
+      try {
+        await fetch(`/api/sessions/${sessionId}/activity/tick`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ attemptId })
+        });
+      } finally {
+        tickPendingRef.current = false;
+      }
+    };
+    const interval = window.setInterval(() => void tick(), 10_000);
+    void tick();
+    return () => window.clearInterval(interval);
+  }, [attemptId, immersive, sessionId]);
 
   function appendSpeakingEvent(type: "candidate_speech_started" | "candidate_speech_ended") {
     if (!attemptId) return;

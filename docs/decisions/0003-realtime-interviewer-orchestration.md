@@ -210,8 +210,10 @@ As of 2026-07-30, the repository implements:
 - A deterministic `respond`, `wait`, or `check_in` policy with versioned default thresholds.
 - Compact activity context passed to both realtime and text-mode interviewer turns.
 - Replay and policy tests covering silent coding, failed-test debugging, inactivity, media degradation, explicit candidate turns, and attempt isolation.
+- A visible-workspace activity ticker that requests deterministic policy evaluation every ten seconds.
+- Idempotent check-ins persisted to the event timeline and delivered through SSE captions and LiveKit TTS control messages.
 
-The recurring activity-tick scheduler, intervention budgets, structured interviewer action proposals, event aggregation, and asynchronous Observer Agent remain later implementation steps. Until activity ticks are scheduled, the policy can prevent inappropriate responses on incoming turns but cannot independently initiate a check-in after silence.
+Moving activity ticks into the durable workflow scheduler, intervention budgets, structured interviewer action proposals, event aggregation, and the asynchronous Observer Agent remain later implementation steps. Check-in identity is anchored to the latest candidate, workspace, or test activity, so repeated ticks cannot deliver the same unsolicited prompt again until meaningful activity resumes.
 
 ## Supersession
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SessionEvent } from "@expone/core";
 import {
+  activityTickOutcome,
+  checkInMessage,
   decideIntervention,
   projectInterviewActivity
 } from "@expone/interview-orchestrator";
@@ -122,7 +124,11 @@ describe("deterministic intervention policy", () => {
       event("code_edit", "2026-07-30T19:00:30.000Z", {
         attemptId,
         file: "src/contains_duplicate.py"
-      })
+      }),
+      event("examiner_turn", "2026-07-30T19:01:00.000Z", {
+        attemptId,
+        message: "Take your time."
+      }, "ai")
     ]);
 
     expect(decideIntervention(snapshot, "activity_tick")).toEqual({
@@ -154,5 +160,61 @@ describe("deterministic intervention policy", () => {
       action: "respond",
       reason: "candidate_addressed_interviewer"
     });
+  });
+});
+
+describe("activity tick outcome", () => {
+  it("creates a stable check-in identity from the latest activity anchor", () => {
+    const snapshot = project([
+      event("transcript_final", "2026-07-30T19:00:20.000Z", { attemptId, text: "Let me think." }),
+      event("code_edit", "2026-07-30T19:00:30.000Z", {
+        attemptId,
+        file: "src/contains_duplicate.py"
+      }),
+      event("examiner_turn", "2026-07-30T19:01:00.000Z", {
+        attemptId,
+        message: "Take your time."
+      }, "ai")
+    ]);
+    const decision = decideIntervention(snapshot, "activity_tick");
+
+    expect(activityTickOutcome(snapshot, decision)).toEqual({
+      decision: {
+        action: "check_in",
+        reason: "inactivity_threshold_reached"
+      },
+      checkInId: `activity-check-in:session-1:${attemptId}:2026-07-30T19:00:30.000Z`,
+      message: "How is your approach coming along? Feel free to talk through what you're considering."
+    });
+  });
+
+  it("does not construct a check-in when policy says to wait", () => {
+    const snapshot = project([
+      event("code_edit", "2026-07-30T19:01:55.000Z", {
+        attemptId,
+        file: "src/contains_duplicate.py"
+      })
+    ]);
+    const decision = decideIntervention(snapshot, "activity_tick");
+
+    expect(activityTickOutcome(snapshot, decision)).toEqual({
+      decision,
+      checkInId: null,
+      message: null
+    });
+  });
+
+  it("uses failed-test context without revealing hidden test details", () => {
+    const snapshot = project([
+      event("test_run", "2026-07-30T19:00:00.000Z", { status: "failed" }, "system"),
+      event("code_edit", "2026-07-30T19:00:20.000Z", {
+        attemptId,
+        file: "src/contains_duplicate.py"
+      })
+    ]);
+
+    expect(checkInMessage(snapshot)).toBe(
+      "Take your time. When you're ready, talk me through what the failed test is telling you."
+    );
   });
 });
