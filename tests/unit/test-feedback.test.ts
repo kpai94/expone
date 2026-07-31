@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { sampleBlueprints } from "@expone/core";
 import {
   buildPrivateTestFeedback,
-  interviewerProbeForTestSignal
+  interviewerProbeForTestSignal,
+  interviewerTestAcknowledgement
 } from "@/features/interview/server/test-feedback";
 
 describe("private test feedback broker", () => {
@@ -90,6 +91,9 @@ describe("private test feedback broker", () => {
     });
     expect(interviewerProbeForTestSignal(feedback!.interviewerSignal)).toContain(
       "explain its complexity"
+    );
+    expect(interviewerTestAcknowledgement(feedback!.interviewerSignal)).toBe(
+      "The predefined tests are passing. Let’s discuss your solution."
     );
   });
 });

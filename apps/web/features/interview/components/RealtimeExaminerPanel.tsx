@@ -41,6 +41,10 @@ export function RealtimeExaminerPanel({ sessionId, attemptId, preferredName, ope
       const update = JSON.parse((event as MessageEvent).data) as { payload?: { message?: string } };
       if (update.payload?.message) setCaption(update.payload.message);
     });
+    source.addEventListener("examiner_test_update", (event) => {
+      const update = JSON.parse((event as MessageEvent).data) as { payload?: { message?: string } };
+      if (update.payload?.message) setCaption(update.payload.message);
+    });
     return () => source.close();
   }, [onQuestionReady, sessionId]);
 

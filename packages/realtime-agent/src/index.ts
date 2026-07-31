@@ -40,15 +40,46 @@ export default defineAgent({
       }
     });
     attachVoiceTelemetry(session, sessionId);
+    const acknowledgedTestRuns = new Set<string>();
     ctx.room.on("dataReceived", (payload, _participant, _kind, topic) => {
-      if (topic !== "expone.interviewer.check_in") return;
       try {
         const command = JSON.parse(new TextDecoder().decode(payload)) as {
           type?: string;
           message?: string;
+          objective?: string;
+          signal?: {
+            runId?: string;
+            passed?: number;
+            total?: number;
+            progress?: string;
+          };
         };
-        if (command.type === "interviewer_check_in" && command.message) {
+        if (
+          topic === "expone.interviewer.check_in"
+          && command.type === "interviewer_check_in"
+          && command.message
+        ) {
           session.say(command.message, { allowInterruptions: true });
+        }
+        if (
+          topic === "expone.interviewer.test_result"
+          && command.type === "interviewer_test_result"
+          && command.signal?.runId
+          && command.objective
+          && !acknowledgedTestRuns.has(command.signal.runId)
+        ) {
+          acknowledgedTestRuns.add(command.signal.runId);
+          session.generateReply({
+            instructions: [
+              "Respond immediately to this completed test run in a warm, concise way.",
+              `Safe aggregate result: ${command.signal.passed} of ${command.signal.total} predefined checks pass.`,
+              `Progress compared with the prior run: ${command.signal.progress ?? "unknown"}.`,
+              `Approved follow-up objective: ${command.objective}`,
+              "Do not reveal, guess, or mention hidden test names, inputs, expected values, or rubric scores.",
+              "Use no more than 35 words and ask exactly one follow-up question."
+            ].join("\n"),
+            allowInterruptions: true
+          });
         }
       } catch {
         // Ignore malformed control messages without disrupting the voice session.

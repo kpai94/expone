@@ -5,9 +5,15 @@ import {
   getLatestInterviewerTestSignal,
   recordSessionEvent
 } from "@/lib/data";
-import { buildPrivateTestFeedback } from "@/features/interview/server/test-feedback";
+import {
+  buildPrivateTestFeedback,
+  interviewerProbeForTestSignal,
+  interviewerTestAcknowledgement
+} from "@/features/interview/server/test-feedback";
 import { getInterviewSnapshot } from "@/features/interview/server/harness";
 import { scheduleObserverInBackground } from "@/lib/observer-scheduler";
+import { publishInterviewerTestResult } from "@/lib/livekit-control";
+import { publishLiveUpdate } from "@/lib/realtime";
 
 const RunPayloadSchema = z.object({
   files: z.record(z.string())
@@ -108,6 +114,40 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
     });
     const lifecycle = await getInterviewSnapshot(sessionId);
     scheduleObserverInBackground(sessionId, lifecycle.attemptId);
+    if (feedback?.interviewerSignal) {
+      const signal = feedback.interviewerSignal;
+      const objective = interviewerProbeForTestSignal(signal);
+      publishLiveUpdate({
+        sessionId,
+        type: "examiner_test_update",
+        at: new Date().toISOString(),
+        payload: {
+          runId: signal.runId,
+          message: interviewerTestAcknowledgement(signal),
+          passed: signal.passed,
+          total: signal.total
+        }
+      });
+      try {
+        const voiceDelivered = await publishInterviewerTestResult(sessionId, signal, objective);
+        if (voiceDelivered) {
+          await recordSessionEvent(sessionId, {
+            type: "probe_selected",
+            actor: "system",
+            at: new Date().toISOString(),
+            sourceEventId: `proactive-test-probe:${signal.runId}`,
+            payload: {
+              attemptId: lifecycle.attemptId,
+              testRunId: signal.runId,
+              objective,
+              source: "proactive_voice"
+            }
+          });
+        }
+      } catch {
+        // Captions and the persisted test event remain available if voice delivery fails.
+      }
+    }
 
     return NextResponse.json(candidateResult, { status: response.status });
   } catch {

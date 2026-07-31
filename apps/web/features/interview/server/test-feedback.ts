@@ -83,3 +83,16 @@ export function interviewerProbeForTestSignal(signal: InterviewerTestSignal) {
   }
   return "Ask the candidate to manually trace a small example and identify where the current behavior could diverge from the requirement. Do not reveal a private test case.";
 }
+
+export function interviewerTestAcknowledgement(signal: InterviewerTestSignal) {
+  if (signal.passed === signal.total) {
+    return "The predefined tests are passing. Let’s discuss your solution.";
+  }
+  if (signal.progress === "improved") {
+    return `That iteration improved the result to ${signal.passed} of ${signal.total} checks passing.`;
+  }
+  if (signal.progress === "regressed") {
+    return `The latest iteration now passes ${signal.passed} of ${signal.total} checks.`;
+  }
+  return `${signal.passed} of ${signal.total} predefined checks are currently passing.`;
+}

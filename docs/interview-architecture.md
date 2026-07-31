@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Current-state reference and proposed target |
-| Version | 0.9 |
+| Version | 0.10 |
 | Last updated | 2026-07-30 |
 | Audience | Product and engineering |
 | First target milestone | Agentic interview vertical slice |
@@ -41,6 +41,8 @@ The web supervisor now also projects an authoritative activity snapshot from the
 The asynchronous Observer Agent is implemented as a bounded `observe_interview` task. Transcript, debounced code-edit, and test events are batched through BullMQ; the shared harness executes one structured model call or a deterministic fallback and persists an `agent_result`. Only observations with valid source-event citations and an unexpired validity window enter later interviewer context. Observation failure never changes intervention policy or blocks the live interview.
 
 The shared Agent Harness now has an Ollama structured-output gateway. Ambiguous introduction turns are routed to a bounded Readiness Agent when `AI_PROVIDER=ollama`; explicit readiness and hesitation remain deterministic fast paths. The LiveKit Interviewer generates the opening greeting conversationally instead of playing fixed text. Ollama failures return to deterministic readiness and Observer behavior without authorizing a transition.
+
+Completed test runs now produce an immediate realtime interviewer signal. The web supervisor sends only aggregate pass counts, progress, and an approved follow-up objective through a dedicated LiveKit control topic; the Interviewer generates one concise acknowledgement and question. Run-ID deduplication and a persisted `probe_selected` event prevent a proactively handled result from being repeated on the candidate's next turn, while SSE supplies the equivalent caption in text mode.
 
 Other AI-related capabilities are functions or workers rather than autonomous agents:
 
