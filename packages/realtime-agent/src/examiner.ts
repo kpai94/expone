@@ -1,0 +1,31 @@
+import { voice, type llm } from "@livekit/agents";
+import { InterviewHarness } from "./harness";
+import { personalizedInstructions } from "./prompts";
+
+export class ExaminerAgent extends voice.Agent {
+  private readonly harness: InterviewHarness;
+
+  constructor(sessionId: string, private readonly preferredName: string) {
+    super({ instructions: personalizedInstructions(preferredName) });
+    this.harness = new InterviewHarness(sessionId);
+  }
+
+  override async onUserTurnCompleted(_chatCtx: llm.ChatContext, newMessage: llm.ChatMessage) {
+    const text = newMessage.textContent?.trim();
+    if (!text) return;
+    try {
+      const result = await this.harness.completeTurn(text, newMessage.id);
+      if (!result) return;
+      const instructions = personalizedInstructions(this.preferredName);
+      await this.updateInstructions(result.nextCommand && result.questionPrompt
+        ? `${instructions}\nThe workspace command was acknowledged. Transition naturally into the coding portion, introduce this assignment, then ask for initial thoughts: ${result.questionPrompt}`
+        : result.confirmationPrompt
+          ? `${instructions}\nThe candidate has not clearly indicated readiness. Respond naturally, then ask exactly this concise confirmation question: ${result.confirmationPrompt}`
+        : result.probePrompt
+          ? `${instructions}\nFor the next response, naturally pursue this approved objective: ${result.probePrompt}`
+          : instructions);
+    } catch {
+      // The voice loop remains available if the orchestration service is temporarily unavailable.
+    }
+  }
+}

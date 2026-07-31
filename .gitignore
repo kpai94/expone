@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.next
+.next-e2e
+.next-verify
+dist
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+.env
+.env.local
+*.log
+postgres-data

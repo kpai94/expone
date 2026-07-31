@@ -1,0 +1,55 @@
+import "dotenv/config";
+import { fileURLToPath } from "node:url";
+import { cli, defineAgent, inference, ServerOptions, voice, type JobContext } from "@livekit/agents";
+import { ExaminerAgent } from "./examiner";
+import { attachVoiceTelemetry } from "./telemetry";
+
+export default defineAgent({
+  entry: async (ctx: JobContext) => {
+    const roomName = ctx.room.name ?? "unknown-session";
+    const sessionId = roomName.startsWith("assessment-")
+      ? roomName.slice("assessment-".length)
+      : roomName;
+    const participant = Array.from(ctx.room.remoteParticipants.values())[0];
+    const preferredName = participant?.name?.trim() || "there";
+    const session = new voice.AgentSession({
+      stt: "deepgram/flux-general:en",
+      llm: "google/gemma-4-31b-it",
+      tts: new inference.TTS({
+        model: "inworld/inworld-tts-2",
+        voice: "Ashley",
+        language: "en",
+        modelOptions: {
+          delivery_mode: "BALANCED",
+          speaking_rate: 0.96,
+          timestamp_type: "WORD",
+          apply_text_normalization: "ON"
+        }
+      }),
+      turnHandling: {
+        turnDetection: "stt",
+        interruption: {
+          enabled: true,
+          mode: "adaptive",
+          minDuration: 650,
+          minWords: 1,
+          falseInterruptionTimeout: 1800,
+          resumeFalseInterruption: true
+        },
+        preemptiveGeneration: { enabled: true }
+      }
+    });
+    attachVoiceTelemetry(session, sessionId);
+
+    await session.start({
+      agent: new ExaminerAgent(sessionId, preferredName),
+      room: ctx.room,
+      record: { audio: false, transcript: false, traces: true, logs: true }
+    });
+    session.say(`Hi ${preferredName}, welcome. Before we begin, how are you feeling today?`, { allowInterruptions: true });
+  }
+});
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url) }));
+}

@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  roles     Role[]
+  createdAt DateTime @default(now())
+}
+
+model Role {
+  id           String       @id
+  tenantId     String
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  title        String
+  level        String
+  competencies String[]
+  assessments  Assessment[]
+}
+
+model Candidate {
+  id        String              @id @default(cuid())
+  name      String
+  email     String              @unique
+  resume    String
+  sessions  AssessmentSession[]
+  createdAt DateTime            @default(now())
+}
+
+model Assessment {
+  id                String              @id @default(cuid())
+  roleId            String
+  role              Role                @relation(fields: [roleId], references: [id])
+  title             String
+  language          String
+  prompt            String
+  starterFiles      Json
+  testFiles         Json                @default("{}")
+  testFeedbackRules Json                @default("[]")
+  testCommand       String
+  hiddenTestSummary String
+  timeboxMinutes    Int
+  rubric            Json
+  interviewPlan     Json?
+  version           Int                 @default(1)
+  sessions          AssessmentSession[]
+  createdAt         DateTime            @default(now())
+}
+
+model AssessmentSession {
+  id           String         @id @default(cuid())
+  assessmentId String
+  assessment   Assessment     @relation(fields: [assessmentId], references: [id])
+  candidateId  String
+  candidate    Candidate      @relation(fields: [candidateId], references: [id])
+  status       String         @default("invited")
+  events       SessionEvent[]
+  scorecards   Scorecard[]
+  createdAt    DateTime       @default(now())
+  submittedAt  DateTime?
+  consentedAt  DateTime?
+  startedAt    DateTime?
+  roomName     String?
+  nextEventSequence Int @default(1)
+}
+
+model SessionEvent {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AssessmentSession @relation(fields: [sessionId], references: [id])
+  type      String
+  actor     String
+  payload   Json
+  sourceEventId String? @unique
+  sequence  Int?
+  occurredAt DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([sessionId, createdAt])
+  @@unique([sessionId, sequence])
+}
+
+model Scorecard {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AssessmentSession @relation(fields: [sessionId], references: [id])
+  version   Int               @default(1)
+  payload   Json
+  createdAt DateTime          @default(now())
+
+  @@index([sessionId, version])
+}

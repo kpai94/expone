@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: expone
+      POSTGRES_PASSWORD: expone
+      POSTGRES_DB: expone
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  sandbox-runner:
+    build:
+      context: .
+      dockerfile: docker/sandbox-runner/Dockerfile
+    environment:
+      PORT: "4100"
+      SANDBOX_WORKSPACE_ROOT: "/sandbox-workspaces"
+      SANDBOX_WORKSPACE_VOLUME: "expone-sandbox-workspaces"
+    ports:
+      - "4100:4100"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sandbox-workspaces:/sandbox-workspaces
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - ai
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+volumes:
+  postgres-data:
+  ollama-data:
+  sandbox-workspaces:
+    name: expone-sandbox-workspaces

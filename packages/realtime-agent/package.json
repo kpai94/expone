@@ -1,0 +1,11 @@
+{
+  "name": "@expone/realtime-agent",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@expone/core": "workspace:*",
+    "@livekit/agents": "^1.5.3",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.1"
+  }
+}

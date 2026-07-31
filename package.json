@@ -1,0 +1,53 @@
+{
+  "name": "expone",
+  "private": true,
+  "packageManager": "pnpm@9.12.3",
+  "scripts": {
+    "dev": "next dev apps/web",
+    "dev:e2e": "NEXT_DIST_DIR=.next-e2e next dev apps/web -p 3100",
+    "build": "next build apps/web",
+    "lint": "next lint apps/web",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "worker:dev": "tsx watch packages/worker/src/index.ts",
+    "realtime-agent:dev": "tsx packages/realtime-agent/src/index.ts dev",
+    "sandbox:dev": "tsx watch packages/sandbox-runner/src/server.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:demo:reset": "tsx prisma/reset-demo.ts"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@prisma/client": "^5.22.0",
+    "@radix-ui/react-tabs": "^1.1.2",
+    "@xterm/xterm": "^5.5.0",
+    "bullmq": "^5.26.1",
+    "clsx": "^2.1.1",
+    "fastify": "^5.1.0",
+    "ioredis": "^5.4.1",
+    "lucide-react": "^0.468.0",
+    "livekit-client": "^2.15.6",
+    "livekit-server-sdk": "^2.9.6",
+    "next": "^15.1.0",
+    "openai": "^4.77.0",
+    "prisma": "^5.22.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^2.5.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.1",
+    "@types/react-dom": "^19.0.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^2.1.8"
+  }
+}
