@@ -2,6 +2,7 @@ import { Worker } from "bullmq";
 import { Prisma, PrismaClient } from "@prisma/client";
 import {
   StructuredAgentHarness,
+  OllamaModelGateway,
   type AgentResultRepository,
   type ModelGateway
 } from "@expone/agent-runtime";
@@ -13,19 +14,38 @@ import {
 } from "@expone/ai";
 import { AgentTaskSchema, sampleEvents, sampleRoles } from "@expone/core";
 import {
+  deterministicObserverFallback,
+  normalizeObserverOutput,
   observerAgentDefinition,
   ObserverInputSchema
 } from "@expone/interview-agents";
 
 const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
 const prisma = new PrismaClient();
+const ollamaGateway = new OllamaModelGateway();
 
 const observerGateway: ModelGateway = {
   async generate(request) {
     if (request.agentId !== observerAgentDefinition.id) {
       throw new Error(`Unsupported worker agent: ${request.agentId}`);
     }
-    const generated = await generateObserverOutput(ObserverInputSchema.parse(request.input));
+    const input = ObserverInputSchema.parse(request.input);
+    if (process.env.AI_PROVIDER?.toLowerCase() === "ollama") {
+      try {
+        const generated = await ollamaGateway.generate({ ...request, input });
+        return {
+          ...generated,
+          output: normalizeObserverOutput(input, generated.output)
+        };
+      } catch {
+        return {
+          output: deterministicObserverFallback(input),
+          provider: "deterministic",
+          modelId: "observer-fallback-v1"
+        };
+      }
+    }
+    const generated = await generateObserverOutput(input);
     return {
       output: generated.output,
       provider: generated.provider,

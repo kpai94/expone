@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Current-state reference and proposed target |
-| Version | 0.8 |
+| Version | 0.9 |
 | Last updated | 2026-07-30 |
 | Audience | Product and engineering |
 | First target milestone | Agentic interview vertical slice |
@@ -39,6 +39,8 @@ There is currently one autonomous conversational agent: the LiveKit `ExaminerAge
 The web supervisor now also projects an authoritative activity snapshot from the active attempt's transcript, speaking-state, code-edit, test, interviewer-turn, and media-health events. A deterministic intervention policy classifies each turn as `respond`, `wait`, or `check_in`; the resulting snapshot and decision are supplied to the examiner as bounded context. This prevents silent but active coding from being treated as conversational inactivity. A browser-driven activity tick runs while the visible workspace is active, and an authorized check-in is persisted before being delivered through SSE and, when configured, the LiveKit examiner's TTS voice.
 
 The asynchronous Observer Agent is implemented as a bounded `observe_interview` task. Transcript, debounced code-edit, and test events are batched through BullMQ; the shared harness executes one structured model call or a deterministic fallback and persists an `agent_result`. Only observations with valid source-event citations and an unexpired validity window enter later interviewer context. Observation failure never changes intervention policy or blocks the live interview.
+
+The shared Agent Harness now has an Ollama structured-output gateway. Ambiguous introduction turns are routed to a bounded Readiness Agent when `AI_PROVIDER=ollama`; explicit readiness and hesitation remain deterministic fast paths. The LiveKit Interviewer generates the opening greeting conversationally instead of playing fixed text. Ollama failures return to deterministic readiness and Observer behavior without authorizing a transition.
 
 Other AI-related capabilities are functions or workers rather than autonomous agents:
 

@@ -1,5 +1,19 @@
 import { ObserverInputSchema, ObserverOutputSchema, type ObserverInput } from "./schemas";
 
+export function normalizeObserverOutput(rawInput: ObserverInput, rawOutput: unknown) {
+  const input = ObserverInputSchema.parse(rawInput);
+  const parsed = ObserverOutputSchema.parse(rawOutput);
+  const allowedSourceIds = new Set(input.events.map((event) => event.sourceEventId));
+  const sourceEventIds = parsed.sourceEventIds.filter((id) => allowedSourceIds.has(id));
+  if (!sourceEventIds.length) throw new Error("Observer output did not cite a supplied source event.");
+  return ObserverOutputSchema.parse({
+    ...parsed,
+    sourceEventIds,
+    observedThrough: input.events.at(-1)?.at ?? input.observedAt,
+    validUntil: new Date(Date.parse(input.observedAt) + input.validForSeconds * 1000).toISOString()
+  });
+}
+
 export function deterministicObserverFallback(rawInput: ObserverInput) {
   const input = ObserverInputSchema.parse(rawInput);
   const latestCode = [...input.events].reverse().find((event) => event.type === "code_edit");

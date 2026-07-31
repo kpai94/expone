@@ -83,6 +83,7 @@ export const TransitionSideEffectSchema = z.enum([
 
 export const AgentTaskTypeSchema = z.enum([
   "interview_turn",
+  "classify_readiness",
   "observe_interview",
   "extract_evidence",
   "evaluate_technical",

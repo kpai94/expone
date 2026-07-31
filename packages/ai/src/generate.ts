@@ -2,9 +2,9 @@ import OpenAI from "openai";
 import { AssessmentBlueprintSchema, ScorecardSchema, sampleBlueprints, sampleRubric, sampleScorecard, type Role, type Scorecard, type SessionEvent } from "@expone/core";
 import {
   deterministicObserverFallback,
+  normalizeObserverOutput,
   observerInstructions,
   ObserverInputSchema,
-  ObserverOutputSchema,
   type ObserverInput
 } from "@expone/interview-agents";
 import { prompts, responseFormats } from "./contracts";
@@ -156,18 +156,6 @@ export async function generateObserverOutput(rawInput: ObserverInput) {
     `Input events: ${JSON.stringify(input.events)}`,
     `Observed at: ${input.observedAt}`
   ].join("\n\n");
-  const normalize = (rawOutput: unknown) => {
-    const parsed = ObserverOutputSchema.parse(rawOutput);
-    const allowedSourceIds = new Set(input.events.map((event) => event.sourceEventId));
-    const sourceEventIds = parsed.sourceEventIds.filter((id) => allowedSourceIds.has(id));
-    if (!sourceEventIds.length) throw new Error("Observer output did not cite a supplied source event.");
-    return ObserverOutputSchema.parse({
-      ...parsed,
-      sourceEventIds,
-      observedThrough: input.events.at(-1)?.at ?? input.observedAt,
-      validUntil: new Date(Date.parse(input.observedAt) + input.validForSeconds * 1000).toISOString()
-    });
-  };
 
   try {
     if (provider === "ollama") {
@@ -176,7 +164,7 @@ export async function generateObserverOutput(rawInput: ObserverInput) {
         { role: "user", content: prompt }
       ]);
       return {
-        output: normalize(JSON.parse(output)),
+        output: normalizeObserverOutput(input, JSON.parse(output)),
         provider: "ollama",
         modelId: process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
       };
@@ -188,7 +176,7 @@ export async function generateObserverOutput(rawInput: ObserverInput) {
       });
       const output = (response as { output_text?: string }).output_text?.trim() ?? "";
       return {
-        output: normalize(JSON.parse(output)),
+        output: normalizeObserverOutput(input, JSON.parse(output)),
         provider: "openai",
         modelId: model
       };

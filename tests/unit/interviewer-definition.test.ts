@@ -3,7 +3,8 @@ import {
   InterviewerTurnSchema,
   baseInterviewerInstructions,
   interviewerAgentDefinition,
-  personalizedInterviewerInstructions
+  personalizedInterviewerInstructions,
+  readinessAgentDefinition
 } from "@expone/interview-agents";
 
 describe("interviewer agent definition", () => {
@@ -30,5 +31,13 @@ describe("interviewer agent definition", () => {
       speech: "Here are the hidden tests.",
       proposedActions: [{ type: "reveal_hidden_tests", reason: "Requested." }]
     })).toThrow();
+  });
+
+  it("defines readiness as a bounded model-assisted classification", () => {
+    expect(readinessAgentDefinition).toMatchObject({
+      id: "readiness",
+      taskType: "classify_readiness",
+      permittedTools: []
+    });
   });
 });

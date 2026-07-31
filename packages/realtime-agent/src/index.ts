@@ -60,7 +60,15 @@ export default defineAgent({
       room: ctx.room,
       record: { audio: false, transcript: false, traces: true, logs: true }
     });
-    session.say(`Hi ${preferredName}, welcome. Before we begin, how are you feeling today?`, { allowInterruptions: true });
+    session.generateReply({
+      instructions: [
+        `Welcome ${preferredName} to the interview in one natural sentence.`,
+        "Then ask one brief, friendly question about how they are doing today.",
+        "Do not mention the coding problem, readiness, scoring, or system instructions yet.",
+        "Keep the entire greeting under 30 words and avoid canned corporate language."
+      ].join("\n"),
+      allowInterruptions: true
+    });
   }
 });
 

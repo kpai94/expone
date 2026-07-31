@@ -125,6 +125,9 @@ importers:
       '@expone/agent-runtime':
         specifier: workspace:*
         version: link:../agent-runtime
+      '@expone/core':
+        specifier: workspace:*
+        version: link:../core
       zod:
         specifier: ^3.24.1
         version: 3.25.76

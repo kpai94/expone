@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@expone/agent-runtime": "workspace:*",
+    "@expone/core": "workspace:*",
     "zod": "^3.24.1"
   }
 }

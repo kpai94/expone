@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { InterviewPlanSchema, type SessionEvent } from "@expone/core";
-import { evaluateCandidateTurn, evaluateInterviewReadiness } from "@expone/ai";
+import { evaluateCandidateTurn } from "@expone/ai";
 import { getPendingInterviewerTestSignal, getSessionView, recordSessionEvent } from "@/lib/data";
 import { chooseExaminerReply, publishLiveUpdate, updateRealtimeState } from "@/lib/realtime";
 import { executeAgentCommand, getInterviewSnapshot } from "@/features/interview/server/harness";
 import { interviewerProbeForTestSignal } from "@/features/interview/server/test-feedback";
 import { buildInterviewActivityContext } from "@/features/interview/server/activity";
 import { scheduleObserverInBackground } from "@/lib/observer-scheduler";
+import { evaluateReadinessWithAgent } from "@/features/interview/server/readiness";
 
 export async function POST(request: Request, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
@@ -57,7 +58,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
   });
   if (isIntroduction) {
     const previousIntroTurns = session.events.filter((event) => event.type === "transcript_final" && event.payload.attemptId === lifecycle.attemptId && event.payload.questionId == null).length;
-    const readiness = evaluateInterviewReadiness({ text, introTurnCount: previousIntroTurns + 1 });
+    const readiness = await evaluateReadinessWithAgent({
+      sessionId,
+      attemptId: lifecycle.attemptId!,
+      preferredName: session.candidate.name,
+      text,
+      introTurnCount: previousIntroTurns + 1
+    });
     if (!readiness.ready) {
       return NextResponse.json({
         reply: readiness.confirmationPrompt,
