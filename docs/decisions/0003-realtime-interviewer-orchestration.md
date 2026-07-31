@@ -201,6 +201,18 @@ Rejected for the initial milestone. The logical boundaries can be hosted in the 
 
 The first six steps deliver correct agentic behavior without depending on the Observer Agent.
 
+## Implementation status
+
+As of 2026-07-30, the repository implements:
+
+- Provider-neutral candidate speech-start and speech-end events from browser voice activity.
+- Active-attempt replay of transcripts, code edits, test runs, interviewer turns, and media health into a typed activity snapshot.
+- A deterministic `respond`, `wait`, or `check_in` policy with versioned default thresholds.
+- Compact activity context passed to both realtime and text-mode interviewer turns.
+- Replay and policy tests covering silent coding, failed-test debugging, inactivity, media degradation, explicit candidate turns, and attempt isolation.
+
+The recurring activity-tick scheduler, intervention budgets, structured interviewer action proposals, event aggregation, and asynchronous Observer Agent remain later implementation steps. Until activity ticks are scheduled, the policy can prevent inappropriate responses on incoming turns but cannot independently initiate a check-in after silence.
+
 ## Supersession
 
 This record refines ADR-0001 without replacing its deterministic-supervisor, modular-runtime, or evidence-first decisions. A future decision that places model-backed agents in control of state transitions or adds synchronous multi-agent fan-out to the realtime path must explicitly supersede this record.

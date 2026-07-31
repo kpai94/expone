@@ -8,6 +8,7 @@ type ConnectionState = "idle" | "connecting" | "listening" | "speaking" | "text_
 
 type Props = {
   sessionId: string;
+  attemptId: string | null;
   preferredName: string;
   openingPrompt: string;
   immersive: boolean;
@@ -19,7 +20,7 @@ type Props = {
   onRecover: () => void;
 };
 
-export function RealtimeExaminerPanel({ sessionId, preferredName, openingPrompt, immersive, onQuestionReady, onIntroductionTurn, recoveryAvailable, recoveryPending, recoveryError, onRecover }: Props) {
+export function RealtimeExaminerPanel({ sessionId, attemptId, preferredName, openingPrompt, immersive, onQuestionReady, onIntroductionTurn, recoveryAvailable, recoveryPending, recoveryError, onRecover }: Props) {
   const [state, setState] = useState<ConnectionState>("idle");
   const [caption, setCaption] = useState(openingPrompt);
   const [typedMessage, setTypedMessage] = useState("");
@@ -37,6 +38,21 @@ export function RealtimeExaminerPanel({ sessionId, preferredName, openingPrompt,
     });
     return () => source.close();
   }, [onQuestionReady, sessionId]);
+
+  function appendSpeakingEvent(type: "candidate_speech_started" | "candidate_speech_ended") {
+    if (!attemptId) return;
+    void fetch(`/api/sessions/${sessionId}/events`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        type,
+        actor: "candidate",
+        at: new Date().toISOString(),
+        sourceEventId: crypto.randomUUID(),
+        payload: { attemptId, source: "browser_vad" }
+      })
+    }).catch(() => {});
+  }
 
   async function startExaminer() {
     if (state !== "idle" && state !== "error") return;
@@ -59,9 +75,11 @@ export function RealtimeExaminerPanel({ sessionId, preferredName, openingPrompt,
       vad.port.onmessage = (event) => {
         if (event.data.type === "speech_started") {
           setState("speaking");
+          appendSpeakingEvent("candidate_speech_started");
         }
         if (event.data.type === "speech_ended") {
           setState("listening");
+          appendSpeakingEvent("candidate_speech_ended");
           onIntroductionTurn();
         }
       };

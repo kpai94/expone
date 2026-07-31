@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { InterviewPlanSchema } from "@expone/core";
+import { InterviewPlanSchema, type SessionEvent } from "@expone/core";
 import { evaluateCandidateTurn, evaluateInterviewReadiness } from "@expone/ai";
 import { getPendingInterviewerTestSignal, getSessionView, recordSessionEvent } from "@/lib/data";
 import { publishLiveUpdate, updateRealtimeState } from "@/lib/realtime";
 import { getInterviewSnapshot } from "@/features/interview/server/harness";
 import { interviewerProbeForTestSignal } from "@/features/interview/server/test-feedback";
+import { buildInterviewActivityContext } from "@/features/interview/server/activity";
 
 export async function POST(request: Request, { params }: { params: Promise<{ sessionId: string }> }) {
   const configuredSecret = process.env.REALTIME_AGENT_SECRET;
@@ -23,25 +24,47 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
   const isIntroduction = !lifecycle.workspaceRevealed;
   const turnId = crypto.randomUUID();
   const sourceEventId = body.sourceEventId || crypto.randomUUID();
+  const transcriptAt = new Date().toISOString();
+  const transcriptEvent = {
+    type: "transcript_final",
+    actor: "candidate",
+    at: transcriptAt,
+    sourceEventId,
+    payload: {
+      turnId,
+      attemptId: lifecycle.attemptId,
+      speaker: "candidate",
+      text,
+      questionId: isIntroduction ? null : question.id,
+      source: "livekit_stt"
+    }
+  } satisfies SessionEvent;
   let evidenceEventId = sourceEventId;
   let persisted = true;
   try {
-    const event = await recordSessionEvent(sessionId, {
-      type: "transcript_final",
-      actor: "candidate",
-      at: new Date().toISOString(),
-      sourceEventId,
-      payload: { turnId, attemptId: lifecycle.attemptId, speaker: "candidate", text, questionId: isIntroduction ? null : question.id, source: "livekit_stt" }
-    });
+    const event = await recordSessionEvent(sessionId, transcriptEvent);
     evidenceEventId = event.id;
   } catch {
     persisted = false;
   }
+  const activity = buildInterviewActivityContext({
+    sessionId,
+    attemptId: lifecycle.attemptId,
+    events: [...session.events, transcriptEvent],
+    observedAt: transcriptAt,
+    trigger: "candidate_turn"
+  });
   if (isIntroduction) {
     const previousIntroTurns = session.events.filter((event) => event.type === "transcript_final" && event.payload.attemptId === lifecycle.attemptId && event.payload.questionId == null).length;
     const readiness = evaluateInterviewReadiness({ text, introTurnCount: previousIntroTurns + 1 });
     if (!readiness.ready) {
-      return NextResponse.json({ readiness, confirmationPrompt: readiness.confirmationPrompt, persisted });
+      return NextResponse.json({
+        readiness,
+        confirmationPrompt: readiness.confirmationPrompt,
+        persisted,
+        activitySnapshot: activity.snapshot,
+        interventionDecision: activity.decision
+      });
     }
     return NextResponse.json({
       nextCommand: {
@@ -52,7 +75,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
       },
       questionPrompt: session.assessment.prompt,
       readiness,
-      persisted
+      persisted,
+      activitySnapshot: activity.snapshot,
+      interventionDecision: activity.decision
     });
   }
   const evaluation = evaluateCandidateTurn({ turnId, questionId: question.id, text, interviewPlan: plan, evidenceEventId });
@@ -97,6 +122,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
     evaluation,
     probePrompt: testFeedbackPrompt ?? probe?.objective ?? null,
     testFeedback,
-    persisted
+    persisted,
+    activitySnapshot: activity.snapshot,
+    interventionDecision: activity.decision
   });
 }

@@ -1,10 +1,16 @@
 import { AgentCommandSchema, type AgentCommand } from "@expone/core";
+import type {
+  InterventionDecision,
+  InterviewActivitySnapshot
+} from "@expone/interview-orchestrator";
 
 type TurnResponse = {
   probePrompt?: string | null;
   confirmationPrompt?: string | null;
   questionPrompt?: string;
   nextCommand?: AgentCommand;
+  activitySnapshot?: InterviewActivitySnapshot;
+  interventionDecision?: InterventionDecision;
 };
 
 export class InterviewHarness {

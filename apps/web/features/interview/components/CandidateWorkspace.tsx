@@ -75,12 +75,12 @@ export function CandidateWorkspace({ sessionId, assessment, candidateName }: Pro
           actor: "candidate",
           at: new Date().toISOString(),
           sourceEventId: crypto.randomUUID(),
-          payload: { file: activeFile, code: files[activeFile], files }
+          payload: { attemptId, file: activeFile, code: files[activeFile], files }
         })
       });
     }, 1200);
     return () => window.clearTimeout(timeout);
-  }, [activeFile, files, sessionId]);
+  }, [activeFile, attemptId, files, sessionId]);
 
   async function appendEvent(type: SessionEvent["type"], actor: SessionEvent["actor"], payload: Record<string, unknown>) {
     await fetch(`/api/sessions/${sessionId}/events`, {
@@ -240,6 +240,7 @@ export function CandidateWorkspace({ sessionId, assessment, candidateName }: Pro
 
         <RealtimeExaminerPanel
           sessionId={sessionId}
+          attemptId={attemptId}
           preferredName={preferredName}
           immersive={!workspaceOpen}
           onQuestionReady={revealQuestion}

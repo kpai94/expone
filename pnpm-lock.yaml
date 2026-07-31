@@ -127,6 +127,9 @@ importers:
       '@expone/core':
         specifier: workspace:*
         version: link:../core
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
 
   packages/realtime-agent:
     dependencies:
@@ -136,6 +139,9 @@ importers:
       '@expone/interview-agents':
         specifier: workspace:*
         version: link:../interview-agents
+      '@expone/interview-orchestrator':
+        specifier: workspace:*
+        version: link:../interview-orchestrator
       '@livekit/agents':
         specifier: ^1.5.3
         version: 1.5.3(@livekit/rtc-node@0.13.31)(typescript@5.9.3)(zod@3.25.76)
