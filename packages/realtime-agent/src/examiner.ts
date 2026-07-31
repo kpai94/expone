@@ -1,12 +1,12 @@
 import { voice, type llm } from "@livekit/agents";
+import { personalizedInterviewerInstructions } from "@expone/interview-agents";
 import { InterviewHarness } from "./harness";
-import { personalizedInstructions } from "./prompts";
 
 export class ExaminerAgent extends voice.Agent {
   private readonly harness: InterviewHarness;
 
   constructor(sessionId: string, private readonly preferredName: string) {
-    super({ instructions: personalizedInstructions(preferredName) });
+    super({ instructions: personalizedInterviewerInstructions(preferredName) });
     this.harness = new InterviewHarness(sessionId);
   }
 
@@ -16,7 +16,7 @@ export class ExaminerAgent extends voice.Agent {
     try {
       const result = await this.harness.completeTurn(text, newMessage.id);
       if (!result) return;
-      const instructions = personalizedInstructions(this.preferredName);
+      const instructions = personalizedInterviewerInstructions(this.preferredName);
       await this.updateInstructions(result.nextCommand && result.questionPrompt
         ? `${instructions}\nThe workspace command was acknowledged. Transition naturally into the coding portion, introduce this assignment, then ask for initial thoughts: ${result.questionPrompt}`
         : result.confirmationPrompt

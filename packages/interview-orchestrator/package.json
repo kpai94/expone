@@ -1,0 +1,13 @@
+{
+  "name": "@expone/interview-orchestrator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@expone/agent-runtime": "workspace:*",
+    "@expone/core": "workspace:*"
+  }
+}

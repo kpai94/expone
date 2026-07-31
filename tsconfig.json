@@ -17,6 +17,9 @@
     "paths": {
       "@expone/core": ["packages/core/src"],
       "@expone/ai": ["packages/ai/src"],
+      "@expone/agent-runtime": ["packages/agent-runtime/src"],
+      "@expone/interview-agents": ["packages/interview-agents/src"],
+      "@expone/interview-orchestrator": ["packages/interview-orchestrator/src"],
       "@/*": ["apps/web/*"]
     }
   },

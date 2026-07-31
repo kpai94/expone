@@ -3,14 +3,14 @@
 | Field | Value |
 | --- | --- |
 | Status | Current-state reference and proposed target |
-| Version | 0.4 |
+| Version | 0.5 |
 | Last updated | 2026-07-30 |
 | Audience | Product and engineering |
 | First target milestone | Agentic interview vertical slice |
 
 This is the canonical architecture reference for the Expone interview experience. Every capability is marked **Current**, **Target**, or **Deferred** so planned behavior is not mistaken for implemented behavior.
 
-The selected design patterns, technologies, deferrals, and replacement seams are recorded in [ADR-0001: Agentic interview foundation](decisions/0001-agentic-interview-foundation.md). The deterministic, evidence-first scoring policy is recorded in [ADR-0002: Evidence and evaluation policy](decisions/0002-evidence-evaluation-policy.md). Realtime context, intervention, and agent boundaries are recorded in [ADR-0003: Realtime interviewer orchestration](decisions/0003-realtime-interviewer-orchestration.md).
+The selected design patterns, technologies, deferrals, and replacement seams are recorded in [ADR-0001: Agentic interview foundation](decisions/0001-agentic-interview-foundation.md). The deterministic, evidence-first scoring policy is recorded in [ADR-0002: Evidence and evaluation policy](decisions/0002-evidence-evaluation-policy.md). Realtime context, intervention, and agent boundaries are recorded in [ADR-0003: Realtime interviewer orchestration](decisions/0003-realtime-interviewer-orchestration.md). Open-source deployment and managed-service portability are recorded in [ADR-0004: Open-source deployment and managed-service portability](decisions/0004-open-source-deployment-and-portability.md).
 
 ## Executive overview
 
@@ -49,6 +49,9 @@ Other AI-related capabilities are functions or workers rather than autonomous ag
 
 The primary implementation entry points are:
 
+- [`packages/agent-runtime`](../packages/agent-runtime) for typed agent definitions, registry, execution, validation, and model-provider boundaries.
+- [`packages/interview-agents`](../packages/interview-agents) for specialist prompts, schemas, model policies, and optional reasoning graphs.
+- [`packages/interview-orchestrator`](../packages/interview-orchestrator) for deterministic task routing and workflow-scheduler boundaries.
 - [`packages/realtime-agent`](../packages/realtime-agent) for the voice examiner.
 - [`packages/ai`](../packages/ai) for readiness, assistance, evaluation, generation, and scoring.
 - [`apps/web/features/interview`](../apps/web/features/interview) for deterministic lifecycle control and candidate presentation.
@@ -646,6 +649,7 @@ Each milestone must preserve replay compatibility for existing session events or
 | Adopt ADR-0001 as the implementation foundation | Approved |
 | Use the prototype evidence and evaluation policy in ADR-0002 | Approved; calibration required |
 | Use the realtime orchestration and intervention policy in ADR-0003 | Approved |
+| Use the open-source deployment and portability policy in ADR-0004 | Approved |
 | Use a supervisor-plus-specialists topology | Approved |
 | Separate shared agent execution from deterministic interview orchestration | Approved |
 | Prohibit direct and recursive agent-to-agent delegation | Approved |

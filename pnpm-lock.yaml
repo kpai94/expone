@@ -97,15 +97,45 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.19.21)
 
+  packages/agent-runtime:
+    dependencies:
+      '@expone/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+
   packages/ai: {}
 
   packages/core: {}
+
+  packages/interview-agents:
+    dependencies:
+      '@expone/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+
+  packages/interview-orchestrator:
+    dependencies:
+      '@expone/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      '@expone/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/realtime-agent:
     dependencies:
       '@expone/core':
         specifier: workspace:*
         version: link:../core
+      '@expone/interview-agents':
+        specifier: workspace:*
+        version: link:../interview-agents
       '@livekit/agents':
         specifier: ^1.5.3
         version: 1.5.3(@livekit/rtc-node@0.13.31)(typescript@5.9.3)(zod@3.25.76)

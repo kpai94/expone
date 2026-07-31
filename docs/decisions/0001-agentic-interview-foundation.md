@@ -6,7 +6,7 @@
 | Date | 2026-07-30 |
 | Owners | Product and engineering |
 | Applies to | Agentic interview vertical slice |
-| Related references | [Expone agentic interview architecture](../interview-architecture.md); [ADR-0003: Realtime interviewer orchestration](0003-realtime-interviewer-orchestration.md) |
+| Related references | [Expone agentic interview architecture](../interview-architecture.md); [ADR-0003: Realtime interviewer orchestration](0003-realtime-interviewer-orchestration.md); [ADR-0004: Open-source deployment and managed-service portability](0004-open-source-deployment-and-portability.md) |
 
 ## Context
 

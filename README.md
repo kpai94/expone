@@ -4,7 +4,7 @@ TypeScript-first MVP for generated pair-programming assessments with a realtime 
 
 ## Architecture
 
-The [agentic interview architecture](docs/interview-architecture.md) documents the current implementation and target design. [ADR-0001](docs/decisions/0001-agentic-interview-foundation.md) records the selected patterns, technologies, deferred choices, replacement seams, and implementation gates. [ADR-0002](docs/decisions/0002-evidence-evaluation-policy.md) defines deterministic, evidence-first candidate evaluation.
+The [agentic interview architecture](docs/interview-architecture.md) documents the current implementation and target design. [ADR-0001](docs/decisions/0001-agentic-interview-foundation.md) records the implementation foundation, [ADR-0002](docs/decisions/0002-evidence-evaluation-policy.md) defines deterministic evidence-first evaluation, [ADR-0003](docs/decisions/0003-realtime-interviewer-orchestration.md) defines realtime agent coordination, and [ADR-0004](docs/decisions/0004-open-source-deployment-and-portability.md) defines self-hosting and managed-service portability.
 
 ## Stack
 
