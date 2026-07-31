@@ -145,7 +145,7 @@ Before production hiring use:
 2. Extract the Interviewer definition without changing LiveKit behavior.
 3. Add deterministic activity projection and intervention policy.
 4. Add version-pinned Temporal development services and a worker.
-5. Add the Observer Agent using LangGraph core behind the harness.
+5. Add the Observer Agent behind the harness; keep it as one structured call until conditional stages or resumable internal state justify LangGraph core.
 6. Add OpenTelemetry correlation and failure/replay tests.
 7. Deploy the same images to a staging environment and exercise recovery.
 

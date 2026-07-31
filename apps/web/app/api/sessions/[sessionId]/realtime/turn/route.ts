@@ -6,6 +6,7 @@ import { publishLiveUpdate, updateRealtimeState } from "@/lib/realtime";
 import { getInterviewSnapshot } from "@/features/interview/server/harness";
 import { interviewerProbeForTestSignal } from "@/features/interview/server/test-feedback";
 import { buildInterviewActivityContext } from "@/features/interview/server/activity";
+import { scheduleObserverInBackground } from "@/lib/observer-scheduler";
 
 export async function POST(request: Request, { params }: { params: Promise<{ sessionId: string }> }) {
   const configuredSecret = process.env.REALTIME_AGENT_SECRET;
@@ -47,6 +48,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
   } catch {
     persisted = false;
   }
+  if (persisted && lifecycle.workspaceRevealed) {
+    scheduleObserverInBackground(sessionId, lifecycle.attemptId);
+  }
   const activity = buildInterviewActivityContext({
     sessionId,
     attemptId: lifecycle.attemptId,
@@ -63,7 +67,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
         confirmationPrompt: readiness.confirmationPrompt,
         persisted,
         activitySnapshot: activity.snapshot,
-        interventionDecision: activity.decision
+        interventionDecision: activity.decision,
+        observerContext: activity.observerContext
       });
     }
     return NextResponse.json({
@@ -77,7 +82,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
       readiness,
       persisted,
       activitySnapshot: activity.snapshot,
-      interventionDecision: activity.decision
+      interventionDecision: activity.decision,
+      observerContext: activity.observerContext
     });
   }
   const evaluation = evaluateCandidateTurn({ turnId, questionId: question.id, text, interviewPlan: plan, evidenceEventId });
@@ -124,6 +130,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
     testFeedback,
     persisted,
     activitySnapshot: activity.snapshot,
-    interventionDecision: activity.decision
+    interventionDecision: activity.decision,
+    observerContext: activity.observerContext
   });
 }

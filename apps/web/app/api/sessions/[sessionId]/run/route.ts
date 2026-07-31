@@ -6,6 +6,8 @@ import {
   recordSessionEvent
 } from "@/lib/data";
 import { buildPrivateTestFeedback } from "@/features/interview/server/test-feedback";
+import { getInterviewSnapshot } from "@/features/interview/server/harness";
+import { scheduleObserverInBackground } from "@/lib/observer-scheduler";
 
 const RunPayloadSchema = z.object({
   files: z.record(z.string())
@@ -104,6 +106,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
         testFeedback: feedback?.interviewerSignal ?? null
       }
     });
+    const lifecycle = await getInterviewSnapshot(sessionId);
+    scheduleObserverInBackground(sessionId, lifecycle.attemptId);
 
     return NextResponse.json(candidateResult, { status: response.status });
   } catch {

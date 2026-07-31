@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Current-state reference and proposed target |
-| Version | 0.7 |
+| Version | 0.8 |
 | Last updated | 2026-07-30 |
 | Audience | Product and engineering |
 | First target milestone | Agentic interview vertical slice |
@@ -37,6 +37,8 @@ The approved target is a **supervisor-plus-specialists** architecture. The first
 There is currently one autonomous conversational agent: the LiveKit `ExaminerAgent`. It uses speech-to-text, an LLM, and text-to-speech to conduct the interview. Its harness forwards finalized candidate turns to the web application and executes acknowledged workspace commands.
 
 The web supervisor now also projects an authoritative activity snapshot from the active attempt's transcript, speaking-state, code-edit, test, interviewer-turn, and media-health events. A deterministic intervention policy classifies each turn as `respond`, `wait`, or `check_in`; the resulting snapshot and decision are supplied to the examiner as bounded context. This prevents silent but active coding from being treated as conversational inactivity. A browser-driven activity tick runs while the visible workspace is active, and an authorized check-in is persisted before being delivered through SSE and, when configured, the LiveKit examiner's TTS voice.
+
+The asynchronous Observer Agent is implemented as a bounded `observe_interview` task. Transcript, debounced code-edit, and test events are batched through BullMQ; the shared harness executes one structured model call or a deterministic fallback and persists an `agent_result`. Only observations with valid source-event citations and an unexpired validity window enter later interviewer context. Observation failure never changes intervention policy or blocks the live interview.
 
 Other AI-related capabilities are functions or workers rather than autonomous agents:
 
@@ -122,8 +124,9 @@ The current scorecard also records:
 - Hidden tests are described but not executed as a separate hidden suite.
 - A missing sandbox runner returns a deterministic demo pass.
 - Submission does not automatically finalize a scorecard.
-- Browser voice activity supplies speaking-state events, but the asynchronous Observer Agent and semantic progress summaries are not implemented yet.
+- Browser voice activity supplies speaking-state events, but semantic observation quality still requires prototype-session calibration.
 - Activity ticks currently originate in the visible candidate browser; moving recurring scheduling to a durable workflow worker remains a production-hardening step.
+- Observer work currently uses BullMQ rather than the approved durable Temporal workflow adapter.
 
 These constraints make the current score useful for a prototype demonstration, not a defensible hiring decision.
 

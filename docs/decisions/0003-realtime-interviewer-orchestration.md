@@ -212,8 +212,10 @@ As of 2026-07-30, the repository implements:
 - Replay and policy tests covering silent coding, failed-test debugging, inactivity, media degradation, explicit candidate turns, and attempt isolation.
 - A visible-workspace activity ticker that requests deterministic policy evaluation every ten seconds.
 - Idempotent check-ins persisted to the event timeline and delivered through SSE captions and LiveKit TTS control messages.
+- A debounced asynchronous Observer task executed through BullMQ and the shared Agent Harness.
+- Evidence-linked Observer results with deterministic validity windows, provider fallback, and fresh-only interviewer context.
 
-Moving activity ticks into the durable workflow scheduler, intervention budgets, structured interviewer action proposals, event aggregation, and the asynchronous Observer Agent remain later implementation steps. Check-in identity is anchored to the latest candidate, workspace, or test activity, so repeated ticks cannot deliver the same unsolicited prompt again until meaningful activity resumes.
+Moving activity ticks and Observer delivery into the durable Temporal workflow scheduler, intervention budgets, structured interviewer action proposals, and richer event aggregation remain later implementation steps. Check-in identity is anchored to the latest candidate, workspace, or test activity, so repeated ticks cannot deliver the same unsolicited prompt again until meaningful activity resumes.
 
 ## Supersession
 

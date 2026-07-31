@@ -11,6 +11,7 @@ type TurnResponse = {
   nextCommand?: AgentCommand;
   activitySnapshot?: InterviewActivitySnapshot;
   interventionDecision?: InterventionDecision;
+  observerContext?: string | null;
 };
 
 export class InterviewHarness {

@@ -106,7 +106,17 @@ importers:
         specifier: ^3.24.1
         version: 3.25.76
 
-  packages/ai: {}
+  packages/ai:
+    dependencies:
+      '@expone/core':
+        specifier: workspace:*
+        version: link:../core
+      '@expone/interview-agents':
+        specifier: workspace:*
+        version: link:../interview-agents
+      openai:
+        specifier: ^4.77.0
+        version: 4.104.0(ws@8.21.1)(zod@3.25.76)
 
   packages/core: {}
 
@@ -154,7 +164,26 @@ importers:
 
   packages/sandbox-runner: {}
 
-  packages/worker: {}
+  packages/worker:
+    dependencies:
+      '@expone/agent-runtime':
+        specifier: workspace:*
+        version: link:../agent-runtime
+      '@expone/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@expone/core':
+        specifier: workspace:*
+        version: link:../core
+      '@expone/interview-agents':
+        specifier: workspace:*
+        version: link:../interview-agents
+      '@prisma/client':
+        specifier: ^5.22.0
+        version: 5.22.0(prisma@5.22.0)
+      bullmq:
+        specifier: ^5.26.1
+        version: 5.78.0
 
 packages:
 

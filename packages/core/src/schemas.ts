@@ -47,7 +47,7 @@ export const InterviewPlanSchema = z.object({
 });
 
 export const SessionEventSchema = z.object({
-  type: z.enum(["chat", "code_edit", "test_run", "hint", "submission", "review_override", "scorecard_generated", "session_started", "examiner_turn", "transcript_final", "evaluation_update", "probe_selected", "media_degraded", "session_resumed", "workspace_revealed", "candidate_speech_started", "candidate_speech_ended"]),
+  type: z.enum(["chat", "code_edit", "test_run", "hint", "submission", "review_override", "scorecard_generated", "session_started", "examiner_turn", "transcript_final", "evaluation_update", "probe_selected", "media_degraded", "session_resumed", "workspace_revealed", "candidate_speech_started", "candidate_speech_ended", "agent_result"]),
   actor: z.enum(["candidate", "ai", "system", "reviewer"]),
   at: z.string(),
   sourceEventId: z.string().optional(),

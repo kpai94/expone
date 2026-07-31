@@ -6,6 +6,7 @@ import { chooseExaminerReply, publishLiveUpdate, updateRealtimeState } from "@/l
 import { executeAgentCommand, getInterviewSnapshot } from "@/features/interview/server/harness";
 import { interviewerProbeForTestSignal } from "@/features/interview/server/test-feedback";
 import { buildInterviewActivityContext } from "@/features/interview/server/activity";
+import { scheduleObserverInBackground } from "@/lib/observer-scheduler";
 
 export async function POST(request: Request, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
@@ -44,6 +45,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
   } catch {
     persisted = false;
   }
+  if (persisted && lifecycle.workspaceRevealed) {
+    scheduleObserverInBackground(sessionId, lifecycle.attemptId);
+  }
   const activity = buildInterviewActivityContext({
     sessionId,
     attemptId: lifecycle.attemptId,
@@ -61,7 +65,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
         readiness,
         persisted,
         activitySnapshot: activity.snapshot,
-        interventionDecision: activity.decision
+        interventionDecision: activity.decision,
+        observerContext: activity.observerContext
       });
     }
     const reply = `It’s great to meet you. Let’s move into the coding exercise: ${session.assessment.prompt}`;
@@ -83,7 +88,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
       readiness,
       persisted: persisted && command.persisted,
       activitySnapshot: activity.snapshot,
-      interventionDecision: activity.decision
+      interventionDecision: activity.decision,
+      observerContext: activity.observerContext
     }, { status: command.acknowledged ? 200 : 503 });
   }
   const evaluation = evaluateCandidateTurn({ turnId, questionId, text, interviewPlan: plan, evidenceEventId });
@@ -152,6 +158,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
     eventId: examinerEventId,
     persisted,
     activitySnapshot: activity.snapshot,
-    interventionDecision: activity.decision
+    interventionDecision: activity.decision,
+    observerContext: activity.observerContext
   });
 }

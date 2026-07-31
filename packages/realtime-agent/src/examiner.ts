@@ -21,7 +21,8 @@ export class ExaminerAgent extends voice.Agent {
         personalizedInterviewerInstructions(this.preferredName),
         result.activitySnapshot
           ? formatInterviewerActivityContext(result.activitySnapshot)
-          : null
+          : null,
+        result.observerContext ?? null
       ].filter(Boolean).join("\n");
       await this.updateInstructions(result.nextCommand && result.questionPrompt
         ? `${instructions}\nThe workspace command was acknowledged. Transition naturally into the coding portion, introduce this assignment, then ask for initial thoughts: ${result.questionPrompt}`

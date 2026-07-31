@@ -5,5 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@expone/core": "workspace:*",
+    "@expone/interview-agents": "workspace:*",
+    "openai": "^4.77.0"
   }
 }

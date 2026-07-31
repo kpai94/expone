@@ -1,5 +1,12 @@
 import OpenAI from "openai";
 import { AssessmentBlueprintSchema, ScorecardSchema, sampleBlueprints, sampleRubric, sampleScorecard, type Role, type Scorecard, type SessionEvent } from "@expone/core";
+import {
+  deterministicObserverFallback,
+  observerInstructions,
+  ObserverInputSchema,
+  ObserverOutputSchema,
+  type ObserverInput
+} from "@expone/interview-agents";
 import { prompts, responseFormats } from "./contracts";
 
 const model = "gpt-4.1-mini";
@@ -137,6 +144,63 @@ export async function generateAiAssistance(input: AssistanceInput) {
 
   const output = (response as { output_text?: string }).output_text?.trim();
   return output || fallbackAssistance(input);
+}
+
+export async function generateObserverOutput(rawInput: ObserverInput) {
+  const input = ObserverInputSchema.parse(rawInput);
+  const provider = getAiProvider();
+  const openai = client();
+  const prompt = [
+    observerInstructions(input),
+    "Return only JSON with summary, approach, currentFocus, milestones, uncertainty, sourceEventIds, observedThrough, and validUntil.",
+    `Input events: ${JSON.stringify(input.events)}`,
+    `Observed at: ${input.observedAt}`
+  ].join("\n\n");
+  const normalize = (rawOutput: unknown) => {
+    const parsed = ObserverOutputSchema.parse(rawOutput);
+    const allowedSourceIds = new Set(input.events.map((event) => event.sourceEventId));
+    const sourceEventIds = parsed.sourceEventIds.filter((id) => allowedSourceIds.has(id));
+    if (!sourceEventIds.length) throw new Error("Observer output did not cite a supplied source event.");
+    return ObserverOutputSchema.parse({
+      ...parsed,
+      sourceEventIds,
+      observedThrough: input.events.at(-1)?.at ?? input.observedAt,
+      validUntil: new Date(Date.parse(input.observedAt) + input.validForSeconds * 1000).toISOString()
+    });
+  };
+
+  try {
+    if (provider === "ollama") {
+      const output = await ollamaChat([
+        { role: "system", content: observerInstructions(input) },
+        { role: "user", content: prompt }
+      ]);
+      return {
+        output: normalize(JSON.parse(output)),
+        provider: "ollama",
+        modelId: process.env.OLLAMA_MODEL ?? "qwen2.5-coder:7b"
+      };
+    }
+    if (openai) {
+      const response = await openai.responses.create({
+        model,
+        input: prompt
+      });
+      const output = (response as { output_text?: string }).output_text?.trim() ?? "";
+      return {
+        output: normalize(JSON.parse(output)),
+        provider: "openai",
+        modelId: model
+      };
+    }
+  } catch {
+    // Advisory observation falls back to deterministic facts.
+  }
+  return {
+    output: deterministicObserverFallback(input),
+    provider: "deterministic",
+    modelId: "observer-fallback-v1"
+  };
 }
 
 export async function generateAssessmentBlueprint(role: Role) {
